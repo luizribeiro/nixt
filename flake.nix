@@ -9,17 +9,15 @@
 
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
-    std = {
-      url = "github:divnix/std";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # std dogfoods growOn with its default systems list, which still names
+    # x86_64-darwin. std types that list against its own nixpkgs, so it only
+    # evaluates against one that still knows the system -- leave std on the
+    # nixpkgs it pins rather than following ours.
+    std.url = "github:divnix/std";
 
     std-data-collection = {
       url = "github:divnix/std-data-collection";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        std.follows = "std";
-      };
+      inputs.std.follows = "std";
     };
   };
 
@@ -31,6 +29,13 @@
     std.growOn {
       inherit inputs;
       cellsFrom = ./nix;
+      # std defaults this to a list including x86_64-darwin and types it
+      # against lib.systems.doubles.all, which no longer has that system.
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
       cellBlocks = with std.blockTypes; [
         # repo
         (devshells "devshells")
